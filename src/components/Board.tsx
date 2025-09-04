@@ -1,21 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
-interface Position {
-  x: number;
-  y: number;
-}
-
-const GRID_NUMBER = 20;
-const BOARD_SIZE_PIXEL = 800;
-const CELL_SIZE = BOARD_SIZE_PIXEL / GRID_NUMBER;
-const LOOP_INTERVAL = 200;
-const SCORE_INCREMENT = 3;
-const MAX_SCORE = 30;
-const DIRECTIONS = {
-  UP: { x: 0, y: -1 },
-  DOWN: { x: 0, y: 1 },
-  LEFT: { x: -1, y: 0 },
-  RIGHT: { x: 1, y: 0 },
-};
+import {
+  GAME_CONFIG,
+  DIRECTIONS,
+  COLORS,
+} from "../constants/config";
+import type { Position } from "../types/board";
+import Food from "./Food";
+import Snake from "./Snake";
 
 const Board = () => {
   const [snakeSegment, setSnakeSegment] = useState<Position[]>([
@@ -25,18 +16,18 @@ const Board = () => {
   const snakeHead = snakeSegment[snakeSegment.length - 1];
   const [snakeDirection, setSnakeDirection] = useState({ x: 1, y: 0 });
   const [gameOver, setGameOver] = useState(false);
-  const [foodPosition, setFoodPosition] = useState<Position>({
-    x: 200,
-    y: 200,
-  });
   const [score, setScore] = useState(0);
   const [nextDirection, setNextDirection] = useState({ x: 1, y: 0 });
 
   const generateNewFoodPosition = useCallback(() => {
-    const foodX = Math.floor(Math.random() * GRID_NUMBER) * CELL_SIZE;
-    const foodY = Math.floor(Math.random() * GRID_NUMBER) * CELL_SIZE;
+    const foodX = Math.floor(Math.random() * GAME_CONFIG.gridSize) * GAME_CONFIG.cellSize;
+    const foodY = Math.floor(Math.random() * GAME_CONFIG.gridSize) * GAME_CONFIG.cellSize;
     return { x: foodX, y: foodY };
   }, []);
+
+  const [foodPosition, setFoodPosition] = useState<Position>(
+    generateNewFoodPosition()
+  );
 
   const setNewFoodPosition = useCallback(() => {
     const newFoodPosition = generateNewFoodPosition();
@@ -55,9 +46,9 @@ const Board = () => {
   const checkBorderCollision = useCallback(() => {
     if (
       snakeHead.x < 0 ||
-      snakeHead.x >= BOARD_SIZE_PIXEL ||
+      snakeHead.x >= GAME_CONFIG.boardSize ||
       snakeHead.y < 0 ||
-      snakeHead.y >= BOARD_SIZE_PIXEL
+      snakeHead.y >= GAME_CONFIG.boardSize
     ) {
       return true;
     }
@@ -88,8 +79,8 @@ const Board = () => {
   const moveSnake = useCallback(() => {
     setSnakeSegment((prev) => {
       const newHead = {
-        x: prev[prev.length - 1].x + snakeDirection.x * CELL_SIZE,
-        y: prev[prev.length - 1].y + snakeDirection.y * CELL_SIZE,
+        x: prev[prev.length - 1].x + snakeDirection.x * GAME_CONFIG.cellSize,
+        y: prev[prev.length - 1].y + snakeDirection.y * GAME_CONFIG.cellSize,
       };
       return [...prev, newHead];
     });
@@ -98,14 +89,14 @@ const Board = () => {
 
   const checkGetFood = useCallback(() => {
     if (snakeHead.x === foodPosition.x && snakeHead.y === foodPosition.y) {
-      setScore((prev) => prev + SCORE_INCREMENT);
+      setScore((prev) => prev + GAME_CONFIG.scoreIncrement);
       setNewFoodPosition();
       setSnakeSegment((prev) => [...prev, { ...snakeHead }]);
     }
   }, [snakeHead, foodPosition, setNewFoodPosition]);
 
   const checkScore = useCallback(() => {
-    return score >= MAX_SCORE;
+    return score >= GAME_CONFIG.maxScore;
   }, [score]);
 
   const isGameOver = useCallback(() => {
@@ -153,47 +144,13 @@ const Board = () => {
   );
 
   useEffect(() => {
-    const interval = setInterval(gameEventLoop, LOOP_INTERVAL);
+    const interval = setInterval(gameEventLoop, GAME_CONFIG.loopInterval);
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       clearInterval(interval);
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [snakeSegment, snakeDirection, gameEventLoop, handleKeyDown]);
-
-  const Snake = () => {
-    return (
-      <>
-        {snakeSegment.map((segment, index) => (
-          <div
-            key={index}
-            style={{
-              width: `${CELL_SIZE}px`,
-              height: `${CELL_SIZE}px`,
-              backgroundColor: "green",
-              position: "absolute",
-              transform: `translate(${segment.x}px, ${segment.y}px)`,
-              zIndex: 1,
-            }}
-          />
-        ))}
-      </>
-    );
-  };
-
-  const Food = () => {
-    return (
-      <div
-        style={{
-          width: `${CELL_SIZE}px`,
-          height: `${CELL_SIZE}px`,
-          backgroundColor: "blue",
-          position: "absolute",
-          transform: `translate(${foodPosition.x}px, ${foodPosition.y}px)`,
-        }}
-      />
-    );
-  };
 
   if (gameOver) {
     return <div style={{ color: "red" }}>Game Over</div>;
@@ -204,14 +161,14 @@ const Board = () => {
       <div>Score: {score}</div>
       <div
         style={{
-          width: `${BOARD_SIZE_PIXEL}px`,
-          height: `${BOARD_SIZE_PIXEL}px`,
-          backgroundColor: "black",
+          width: `${GAME_CONFIG.boardSize}px`,
+          height: `${GAME_CONFIG.boardSize}px`,
+          backgroundColor: COLORS.background,
           position: "relative",
         }}
       >
-        <Snake />
-        <Food />
+        <Snake segments={snakeSegment} />
+        <Food position={foodPosition} />
       </div>
     </div>
   );
