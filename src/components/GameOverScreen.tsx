@@ -12,8 +12,8 @@ const GameOverScreen = memo(({ isVictory, score, onRestart }: GameOverScreenProp
   }, [onRestart]);
 
   return (
-    <div className="text-center">
-      <div className={`text-2xl font-bold mb-4 ${isVictory ? 'text-yellow-400' : 'text-red-500'}`}>
+    <div className="text-center bg-black bg-opacity-75 rounded-lg p-6">
+      <div className={`text-2xl font-bold mb-3 ${isVictory ? 'text-yellow-400' : 'text-red-500'}`}>
         {isVictory ? '🎉 You Won! 🎉' : 'Game Over!'}
       </div>
       <div className="text-lg text-gray-300 mb-4">

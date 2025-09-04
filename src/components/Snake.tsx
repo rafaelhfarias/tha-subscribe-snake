@@ -12,11 +12,11 @@ const Snake = memo(({ segments }: SnakeProps) => {
       {segments.map((segment, index) => (
         <div
           key={`${segment.x}-${segment.y}-${index}`}
+          className="absolute rounded-sm shadow-md transition-all duration-200 ease-out"
           style={{
             width: `${GAME_CONFIG.cellSize}px`,
             height: `${GAME_CONFIG.cellSize}px`,
             backgroundColor: COLORS.snake,
-            position: 'absolute',
             transform: `translate(${segment.x}px, ${segment.y}px)`,
             zIndex: 1,
           }}

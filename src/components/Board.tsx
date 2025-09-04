@@ -35,11 +35,28 @@ const Board = () => {
   if (gameStatus === 'gameOver' || gameStatus === 'won') {
     const isVictory = gameStatus === 'won';
     return (
-      <GameOverScreen 
-        isVictory={isVictory}
-        score={gameState.score}
-        onRestart={resetGame}
-      />
+      <div className="flex flex-col items-center">
+        <div className="flex justify-center items-center w-full max-w-md mb-2">
+          <div className="text-xl font-semibold text-white">
+            Final Score: {gameState.score} / {GAME_CONFIG.maxScore}
+          </div>
+        </div>
+        <div className="w-full max-w-md mb-4">
+          <div className="w-full bg-gray-700 rounded-full h-2">
+            <div
+              className="bg-green-500 h-2 rounded-full"
+              style={{ width: `${Math.min((gameState.score / GAME_CONFIG.maxScore) * 100, 100)}%` }}
+            />
+          </div>
+        </div>
+        <div className="flex items-center justify-center" style={{ width: `${GAME_CONFIG.boardSize}px`, height: `${GAME_CONFIG.boardSize}px` }}>
+          <GameOverScreen 
+            isVictory={isVictory}
+            score={gameState.score}
+            onRestart={resetGame}
+          />
+        </div>
+      </div>
     );
   }
 
