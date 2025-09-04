@@ -35,3 +35,12 @@ export const generateRandomPosition = (): Position => {
     y: Math.floor(Math.random() * gridSize) * cellSize,
   };
 };
+
+export const generateValidFoodPosition = (snake: Position[]): Position => {
+  let newPosition: Position;
+  do {
+    newPosition = generateRandomPosition();
+  } while (snake.some(segment => isPositionEqual(segment, newPosition)));
+  
+  return newPosition;
+};
