@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { Position } from '../types/board';
 import { GAME_CONFIG, COLORS } from '../constants/config';
 
@@ -5,7 +6,7 @@ interface SnakeProps {
   segments: Position[];
 }
 
-const Snake = ({ segments }: SnakeProps) => {
+const Snake = memo(({ segments }: SnakeProps) => {
   return (
     <>
       {segments.map((segment, index) => (
@@ -23,6 +24,8 @@ const Snake = ({ segments }: SnakeProps) => {
       ))}
     </>
   );
-};
+});
+
+Snake.displayName = 'Snake';
 
 export default Snake;

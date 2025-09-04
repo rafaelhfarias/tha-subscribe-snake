@@ -6,7 +6,7 @@ function App() {
       <div className="max-w-4xl w-full">
         <header className="text-center mb-8">
           <h1 className="text-4xl font-bold text-white mb-2">Snake Game</h1>
-          <p className="text-gray-400">Use arrow keys to move, SPACE to pause, R to restart</p>
+          <p className="text-gray-400">Use arrow keys to move, SPACE to pause</p>
         </header>
         <Board />
       </div>

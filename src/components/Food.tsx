@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { Position } from '../types/board';
 import { GAME_CONFIG, COLORS } from '../constants/config';
 
@@ -5,7 +6,7 @@ interface FoodProps {
   position: Position;
 }
 
-const Food = ({ position }: FoodProps) => {
+const Food = memo(({ position }: FoodProps) => {
   return (
     <div
       style={{
@@ -18,6 +19,8 @@ const Food = ({ position }: FoodProps) => {
       }}
     />
   );
-};
+});
+
+Food.displayName = 'Food';
 
 export default Food;

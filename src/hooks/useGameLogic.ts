@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import type { Position, Direction, GameState, GameStatus } from '../types/board';
 import { GAME_CONFIG, DIRECTIONS, KEYS } from '../constants/config';
 import { 
@@ -13,21 +13,31 @@ const INITIAL_SNAKE: Position[] = [{ x: 0, y: 0 }];
 const INITIAL_DIRECTION: Direction = { x: 1, y: 0 };
 
 export const useGameLogic = () => {
-  const [gameState, setGameState] = useState<GameState>({
-    snake: INITIAL_SNAKE,
-    direction: INITIAL_DIRECTION,
-    food: { x: 0, y: 0 },
-    score: 0,
-    gameOver: false,
+  const [gameState, setGameState] = useState<GameState>(() => {
+    const initialFood = generateValidFoodPosition(INITIAL_SNAKE);
+    return {
+      snake: INITIAL_SNAKE,
+      direction: INITIAL_DIRECTION,
+      food: initialFood,
+      score: 0,
+      gameOver: false,
+    };
   });
+
+  // Update ref whenever gameState changes
+  useEffect(() => {
+    gameStateRef.current = gameState;
+  }, [gameState]);
 
   const [gameStatus, setGameStatus] = useState<GameStatus>('playing');
   const [isPaused, setIsPaused] = useState(false);
   const nextDirectionRef = useRef<Direction>(INITIAL_DIRECTION);
+  const pendingDirectionRef = useRef<Direction | null>(null);
+  const gameStateRef = useRef(gameState);
 
-  const generateNewFoodPosition = useCallback(() => {
-    return generateValidFoodPosition(gameState.snake);
-  }, [gameState.snake]);
+  const generateNewFoodPosition = useCallback((snake: Position[]) => {
+    return generateValidFoodPosition(snake);
+  }, []);
 
   const checkCollision = useCallback((head: Position, snake: Position[]): boolean => {
     // Border collision
@@ -54,7 +64,7 @@ export const useGameLogic = () => {
       // Check if food is eaten
       if (isPositionEqual(newHead, prev.food)) {
         const newScore = prev.score + GAME_CONFIG.scoreIncrement;
-        const newFood = generateValidFoodPosition(newSnake);
+        const newFood = generateNewFoodPosition(newSnake);
         
         // Check if game is won
         if (newScore >= GAME_CONFIG.maxScore) {
@@ -70,18 +80,33 @@ export const useGameLogic = () => {
   }, [checkCollision]);
 
   const updateDirection = useCallback((newDirection: Direction) => {
-    setGameState(prev => {
-      // Prevent 180-degree turns
-      if (isOppositeDirection(prev.direction, newDirection)) {
-        return prev;
-      }
-      
-      return { ...prev, direction: newDirection };
-    });
+    // Store the pending direction for the next game loop
+    pendingDirectionRef.current = newDirection;
   }, []);
 
+  const togglePause = useCallback(() => {
+    setIsPaused(prev => !prev);
+  }, []);
+
+  const resetGame = useCallback(() => {
+    const initialFood = generateNewFoodPosition(INITIAL_SNAKE);
+    setGameState({
+      snake: INITIAL_SNAKE,
+      direction: INITIAL_DIRECTION,
+      food: initialFood,
+      score: 0,
+      gameOver: false,
+    });
+    setGameStatus('playing');
+    setIsPaused(false);
+    nextDirectionRef.current = INITIAL_DIRECTION;
+    pendingDirectionRef.current = null;
+  }, [generateNewFoodPosition]);
+
   const handleKeyPress = useCallback((event: KeyboardEvent) => {
-    if (gameState.gameOver) {
+    const { gameOver } = gameStateRef.current;
+    
+    if (gameOver) {
       if (event.key.toLowerCase() === KEYS.RESTART) {
         resetGame();
       }
@@ -116,45 +141,42 @@ export const useGameLogic = () => {
     }
 
     if (newDirection) {
-      nextDirectionRef.current = newDirection;
       updateDirection(newDirection);
     }
-  }, [gameState.gameOver, isPaused, updateDirection]);
-
-  const togglePause = useCallback(() => {
-    setIsPaused(prev => !prev);
-  }, []);
-
-  const resetGame = useCallback(() => {
-    const initialFood = generateValidFoodPosition(INITIAL_SNAKE);
-    setGameState({
-      snake: INITIAL_SNAKE,
-      direction: INITIAL_DIRECTION,
-      food: initialFood,
-      score: 0,
-      gameOver: false,
-    });
-    setGameStatus('playing');
-    setIsPaused(false);
-    nextDirectionRef.current = INITIAL_DIRECTION;
-  }, []);
+  }, [isPaused, updateDirection, resetGame, togglePause]);
 
   const gameLoop = useCallback(() => {
-    if (gameState.gameOver || isPaused) return;
+    const currentGameState = gameStateRef.current;
+    if (currentGameState.gameOver || isPaused) return;
+    
+    // Process pending direction change before moving
+    if (pendingDirectionRef.current) {
+      const newDirection = pendingDirectionRef.current;
+      const currentDirection = currentGameState.direction;
+      
+      // Only update if it's not a 180-degree turn
+      if (!isOppositeDirection(currentDirection, newDirection)) {
+        setGameState(prev => ({ ...prev, direction: newDirection }));
+      }
+      
+      // Clear the pending direction
+      pendingDirectionRef.current = null;
+    }
     
     moveSnake();
-  }, [gameState.gameOver, isPaused, moveSnake]);
+  }, [isPaused, moveSnake]);
 
   // Update game status based on state
   const updateGameStatus = useCallback(() => {
-    if (gameState.gameOver) {
-      setGameStatus(gameState.score >= GAME_CONFIG.maxScore ? 'won' : 'gameOver');
-    } else if (isPaused) {
-      setGameStatus('paused');
-    } else {
-      setGameStatus('playing');
-    }
-  }, [gameState.gameOver, isPaused, gameState.score]);
+    const currentGameState = gameStateRef.current;
+    const newStatus: GameStatus = currentGameState.gameOver 
+      ? (currentGameState.score >= GAME_CONFIG.maxScore ? 'won' : 'gameOver')
+      : isPaused 
+        ? 'paused' 
+        : 'playing';
+    
+    setGameStatus(prev => prev !== newStatus ? newStatus : prev);
+  }, [isPaused]);
 
   return {
     gameState,
